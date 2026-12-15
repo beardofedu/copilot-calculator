@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Copilot — Task Cost Estimator</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent-gh: #238636;
+      --accent-gh-light: #3fb950;
+      --accent-blue: #1f6feb;
+      --accent-blue-light: #388bfd;
+      --warn: #e3b341;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    a { color: var(--accent-blue-light); }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header svg { flex-shrink: 0; }
+    header h1 { font-size: 20px; font-weight: 600; }
+    header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .site-nav { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .site-nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .site-nav a:hover { color: var(--text); border-color: var(--accent-blue-light); }
+    .site-nav a[aria-current="page"] { color: var(--text); background: var(--surface2); border-color: var(--accent-blue-light); }
+
+    .top-disclaimer {
+      background: rgba(210,153,34,.12);
+      border-bottom: 2px solid rgba(210,153,34,.5);
+      padding: 12px 24px;
+      font-size: 13px;
+      color: var(--warn);
+      text-align: center;
+    }
+    .top-disclaimer strong { color: #f0c040; }
+    .top-disclaimer a { color: #f0c040; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+    .container > * { min-width: 0; }
+    @media (max-width: 600px) { .container { padding: 12px; } .card { padding: 14px; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .card .lead { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+    .provider-group { margin-bottom: 12px; }
+    .provider-name { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip:has(input:checked) { border-color: var(--accent-gh-light); background: rgba(35,134,54,.15); }
+    .chip input { accent-color: var(--accent-gh-light); }
+    .chip .note { color: var(--warn); font-size: 11px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:hover { background: rgba(110,118,129,.08); }
+    td input[type="number"], td input[type="text"], select, .field input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    td input[type="number"] { width: 96px; text-align: right; }
+    td input[type="text"] { width: 100%; min-width: 220px; }
+    input:focus, select:focus { outline: none; border-color: var(--accent-blue-light); }
+    .cell-credits { font-weight: 600; white-space: nowrap; }
+    .cell-usd { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .validation-error { color: var(--warn); font-size: 12px; }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .badge-lc { background: rgba(56,139,253,.15); color: var(--accent-blue-light); border: 1px solid rgba(56,139,253,.4); }
+    .badge-low { background: rgba(63,185,80,.12); color: var(--accent-gh-light); border: 1px solid rgba(63,185,80,.4); }
+
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { border-color: var(--accent-blue-light); }
+    button.icon { padding: 2px 8px; color: var(--muted); }
+
+    .fields { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input { width: 140px; }
+
+    .note-list { color: var(--muted); font-size: 13px; padding-left: 18px; display: grid; gap: 6px; }
+    .empty { color: var(--muted); font-style: italic; padding: 12px 0; }
+    details summary { cursor: pointer; color: var(--accent-blue-light); font-size: 13px; margin-top: 12px; }
+    details .table-wrap { margin-top: 10px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor" aria-label="GitHub" style="color:#e6edf3">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+      0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+      -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
+      .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
+      -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0
+      1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
+      1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01
+      1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+  </svg>
+  <div>
+    <h1>GitHub Copilot — Task Cost Estimator</h1>
+    <p>Estimate the AI credits a typical developer task consumes on different Copilot models.</p>
+  </div>
+  <nav class="site-nav" aria-label="Calculator pages">
+    <a href="index.html">Cost comparison</a>
+    <a href="tasks.html" aria-current="page">Task cost estimator</a>
+  </nav>
+</header>
+
+<div class="top-disclaimer">
+  ⚠️ <strong>Unofficial community tool — not created, endorsed, or maintained by GitHub.</strong>
+  Estimates use illustrative, editable token assumptions and GitHub's published per-token prices. They are not quotes.
+  Verify against the official <a href="https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing" target="_blank" rel="noopener">GitHub Copilot models and pricing docs</a>.
+</div>
+
+<main class="container">
+
+  <section class="card" aria-labelledby="models-heading">
+    <h2 id="models-heading">1. Choose models to compare</h2>
+    <p class="lead">Long-context pricing is applied automatically when a request's prompt exceeds the model's published threshold.</p>
+    <div id="modelPicker"></div>
+  </section>
+
+  <section class="card" aria-labelledby="tasks-heading">
+    <h2 id="tasks-heading">2. Describe the tasks</h2>
+    <p class="lead">
+      These presets are <strong>illustrative starting points, not measurements</strong>. A task is a series of model requests;
+      each request re-sends context (the prompt), some of which can be read from or written to the prompt cache.
+      Adjust them to match your own workloads, or use your billing data for a real baseline.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">Model requests</th>
+            <th scope="col">Prompt tokens / request</th>
+            <th scope="col">% cache read</th>
+            <th scope="col">% cache write</th>
+            <th scope="col">Output tokens / request</th>
+            <th scope="col">Runs / developer / month</th>
+            <th scope="col"><span class="sr-only">Remove</span></th>
+          </tr>
+        </thead>
+        <tbody id="taskRows"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button type="button" id="addTask">+ Add custom task</button>
+      <button type="button" id="resetTasks">Reset to presets</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="per-task-heading">
+    <h2 id="per-task-heading">3. Estimated cost per task run</h2>
+    <p class="lead">AI credits per run (1 AI credit = $0.01 USD). Lower price does not imply equal quality: models may use different numbers of tokens and requests for the same task.</p>
+    <div class="table-wrap" id="perTaskTable"></div>
+  </section>
+
+  <section class="card" aria-labelledby="monthly-heading">
+    <h2 id="monthly-heading">4. Monthly projection</h2>
+    <p class="lead">Applies each task's runs per developer per month, assuming everyone uses only the selected model.</p>
+    <div class="fields">
+      <div class="field">
+        <label for="developers">Developers</label>
+        <input type="number" id="developers" value="50" min="0" step="1" />
+      </div>
+      <div class="field">
+        <label for="plan">Plan (included credits)</label>
+        <select id="plan"></select>
+      </div>
+    </div>
+    <div class="table-wrap" id="monthlyTable"></div>
+  </section>
+
+  <section class="card" aria-labelledby="notes-heading">
+    <h2 id="notes-heading">How these estimates work</h2>
+    <ul class="note-list">
+      <li>Cost per request = regular input × input rate + cache reads × cached-input rate + cache writes × cache-write rate + output × output rate. Prices are per 1M tokens.</li>
+      <li>Models without a published cache-write price bill cache-write tokens at their regular input rate.</li>
+      <li><strong>Gross usage</strong> is the value of credits consumed. <strong>Estimated additional spend</strong> is what remains after the plan's pooled monthly allowance (Copilot Business 1,900 and Copilot Enterprise 3,900 credits per user). That pool is shared with all other Copilot usage, so real additional spend may be higher.</li>
+      <li>Code completions and next edit suggestions do not consume AI credits and are not included.</li>
+      <li>Discounts, promotions, budgets, and spending limits are not modeled.</li>
+      <li>Sources: <a href="https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing" target="_blank" rel="noopener">Models and pricing for GitHub Copilot</a> and <a href="https://docs.github.com/en/copilot/concepts/billing-and-usage/organizations-and-enterprises/billing" target="_blank" rel="noopener">Usage-based billing for organizations and enterprises</a>.</li>
+    </ul>
+    <details>
+      <summary>Show per-token rates for selected models</summary>
+      <div class="table-wrap" id="ratesTable"></div>
+    </details>
+  </section>
+
+</main>
+
+<script src="models.js"></script>
+<script src="task-estimator.js"></script>
+<script>
+(function () {
+  'use strict';
+  const est = window.TaskEstimator;
+  const families = est.buildModelFamilies(COPILOT_MODELS);
+  const familyById = new Map(families.map(f => [f.id, f]));
+
+  const state = {
+    selected: new Set(est.DEFAULT_MODEL_IDS.filter(id => familyById.has(id))),
+    tasks: [],
+    nextId: 1,
+  };
+
+  const TASK_FIELDS = [
+    { key: 'requests',      min: 0, step: 1 },
+    { key: 'promptTokens',  min: 0, step: 1000 },
+    { key: 'cachedPct',     min: 0, max: 100, step: 5 },
+    { key: 'cacheWritePct', min: 0, max: 100, step: 5 },
+    { key: 'outputTokens',  min: 0, step: 100 },
+    { key: 'perMonth',      min: 0, step: 1 },
+  ];
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'text') node.textContent = v;
+      else if (k === 'className') node.className = v;
+      else node.setAttribute(k, v);
+    }
+    for (const child of [].concat(children || [])) {
+      if (child) node.append(child);
+    }
+    return node;
+  }
+
+  const fmtCredits = c => c.toLocaleString('en-US', { maximumFractionDigits: c < 10 ? 2 : c < 1000 ? 1 : 0, minimumFractionDigits: c < 10 ? 2 : 0 });
+  const fmtUsd = u => u.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: u < 1 ? 3 : 2, maximumFractionDigits: u < 1 ? 3 : 2 });
+  const fmtRate = r => r === undefined ? '—' : '$' + r.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const fmtTokens = n => n.toLocaleString('en-US');
+
+  function selectedFamilies() {
+    return families.filter(f => state.selected.has(f.id));
+  }
+
+  function includedTasks() {
+    return state.tasks.filter(t => t.name.trim() !== '' || t.requests > 0);
+  }
+
+  function invalidCachePercentages(task) {
+    return task.cachedPct < 0 || task.cachedPct > 100 ||
+      task.cacheWritePct < 0 || task.cacheWritePct > 100 ||
+      task.cachedPct + task.cacheWritePct > 100;
+  }
+
+  // ── Model picker ─────────────────────────────────────────────
+  function renderModelPicker() {
+    const root = document.getElementById('modelPicker');
+    root.replaceChildren();
+    const providers = [...new Set(families.map(f => f.provider))];
+    for (const provider of providers) {
+      const chips = el('div', { className: 'chips' });
+      for (const f of families.filter(x => x.provider === provider)) {
+        const box = el('input', { type: 'checkbox', value: f.id });
+        box.checked = state.selected.has(f.id);
+        box.addEventListener('change', () => {
+          if (box.checked) state.selected.add(f.id); else state.selected.delete(f.id);
+          renderResults();
+        });
+        const label = el('label', { className: 'chip' }, [box, el('span', { text: f.name })]);
+        if (f.note) label.append(el('span', { className: 'note', text: '⚠ ' + f.note }));
+        chips.append(label);
+      }
+      root.append(el('div', { className: 'provider-group' }, [
+        el('div', { className: 'provider-name', text: families.find(f => f.provider === provider).providerLabel }),
+        chips,
+      ]));
+    }
+  }
+
+  // ── Task editor ──────────────────────────────────────────────
+  function resetTasks() {
+    state.tasks = est.DEFAULT_TASKS.map(t => ({ ...t, key: state.nextId++ }));
+  }
+
+  function renderTaskRows() {
+    const body = document.getElementById('taskRows');
+    body.replaceChildren();
+    for (const task of state.tasks) {
+      const nameInput = el('input', { type: 'text', 'aria-label': 'Task name' });
+      nameInput.value = task.name;
+      const error = el('div', { id: 'cache-error-' + task.key, className: 'validation-error', 'aria-live': 'polite' });
+      const row = el('tr', {}, [el('td', {}, [nameInput, error])]);
+      const fieldInputs = [];
+
+      for (const field of TASK_FIELDS) {
+        const attrs = { type: 'number', min: String(field.min), step: String(field.step), 'aria-label': field.key + ' for ' + task.name };
+        if (field.max !== undefined) attrs.max = String(field.max);
+        if (field.key === 'cachedPct' || field.key === 'cacheWritePct') attrs['aria-describedby'] = error.id;
+        const input = el('input', attrs);
+        fieldInputs.push(input);
+        input.value = String(task[field.key]);
+        input.addEventListener('input', () => {
+          task[field.key] = Number(input.value) || 0;
+          updateCacheValidation();
+          renderResults();
+        });
+        row.append(el('td', {}, [input]));
+      }
+
+      function updateCacheValidation() {
+        const invalid = invalidCachePercentages(task);
+        error.textContent = invalid ? 'Cache read and write must each be between 0 and 100% and total at most 100%.' : '';
+        for (const i of [2, 3]) fieldInputs[i].setAttribute('aria-invalid', String(invalid));
+      }
+      updateCacheValidation();
+
+      const remove = el('button', { type: 'button', className: 'icon', title: 'Remove task', 'aria-label': 'Remove ' + task.name, text: '✕' });
+      nameInput.addEventListener('input', () => {
+        task.name = nameInput.value;
+        fieldInputs.forEach((input, i) => input.setAttribute('aria-label', TASK_FIELDS[i].key + ' for ' + task.name));
+        remove.setAttribute('aria-label', 'Remove ' + task.name);
+        renderResults();
+      });
+      remove.addEventListener('click', () => {
+        state.tasks = state.tasks.filter(t => t !== task);
+        renderTaskRows();
+        renderResults();
+      });
+      row.append(el('td', {}, [remove]));
+      body.append(row);
+    }
+  }
+
+  // ── Results ──────────────────────────────────────────────────
+  function emptyMessage(text) {
+    return el('p', { className: 'empty', text });
+  }
+
+  function renderPerTask(models, tasks) {
+    const root = document.getElementById('perTaskTable');
+    root.replaceChildren();
+    if (!models.length) return root.append(emptyMessage('Select at least one model.'));
+    if (!tasks.length) return root.append(emptyMessage('Add at least one task.'));
+
+    const headRow = el('tr', {}, [el('th', { scope: 'col', text: 'Task' })]);
+    for (const m of models) headRow.append(el('th', { scope: 'col', text: m.name }));
+    const body = el('tbody');
+
+    for (const task of tasks) {
+      const results = models.map(m => est.estimateTask(task, m));
+      const lowest = Math.min(...results.map(r => r.credits));
+      const row = el('tr', {}, [el('td', { text: task.name || 'Untitled task' })]);
+      results.forEach(r => {
+        const credits = el('div', { className: 'cell-credits', text: fmtCredits(r.credits) + ' credits' });
+        if (r.tier === 'long') credits.append(el('span', { className: 'badge badge-lc', title: 'Long-context pricing applies to this prompt size', text: 'Long context' }));
+        if (models.length > 1 && r.credits === lowest && r.credits > 0) credits.append(el('span', { className: 'badge badge-low', title: 'Lowest estimated price for this task among selected models', text: 'Lowest price' }));
+        row.append(el('td', {}, [credits, el('div', { className: 'cell-usd', text: fmtUsd(r.usd) })]));
+      });
+      body.append(row);
+    }
+    root.append(el('table', {}, [el('thead', {}, [headRow]), body]));
+  }
+
+  function renderMonthly(models, tasks) {
+    const root = document.getElementById('monthlyTable');
+    root.replaceChildren();
+    if (!models.length || !tasks.length) return root.append(emptyMessage('Select at least one model and task.'));
+
+    const developers = Number(document.getElementById('developers').value) || 0;
+    const plan = document.getElementById('plan').value;
+    const headers = ['Model', 'Credits / developer', 'Gross credits', 'Gross usage value', 'Included pool', 'Share of pool', 'Est. additional credits', 'Est. additional spend'];
+    const headRow = el('tr', {}, headers.map(h => el('th', { scope: 'col', text: h })));
+    const body = el('tbody');
+    for (const m of models) {
+      const r = est.estimateMonthly(tasks, m, developers, plan);
+      body.append(el('tr', {}, [
+        el('td', { text: m.name }),
+        el('td', { text: fmtCredits(r.creditsPerDev) }),
+        el('td', { text: fmtCredits(r.grossCredits) }),
+        el('td', { text: fmtUsd(r.grossUsd) }),
+        el('td', { text: fmtCredits(r.includedCredits) }),
+        el('td', { text: r.poolSharePct === null ? '—' : Math.round(r.poolSharePct) + '%' }),
+        el('td', { text: fmtCredits(r.additionalCredits) }),
+        el('td', { className: 'cell-credits', text: fmtUsd(r.additionalUsd) }),
+      ]));
+    }
+    root.append(el('table', {}, [el('thead', {}, [headRow]), body]));
+  }
+
+  function renderRates(models) {
+    const root = document.getElementById('ratesTable');
+    root.replaceChildren();
+    if (!models.length) return root.append(emptyMessage('Select at least one model.'));
+    const headers = ['Model', 'Tier', 'Input', 'Cached input', 'Cache write', 'Output'];
+    const body = el('tbody');
+    for (const m of models) {
+      const tiers = [[m.longContext ? '≤ ' + fmtTokens(m.threshold) + ' tokens' : 'Default', m.standard]];
+      if (m.longContext) tiers.push(['> ' + fmtTokens(m.threshold) + ' tokens', m.longContext]);
+      for (const [tier, r] of tiers) {
+        body.append(el('tr', {}, [
+          el('td', { text: m.name }),
+          el('td', { text: tier }),
+          el('td', { text: fmtRate(r.input) }),
+          el('td', { text: fmtRate(r.cachedInput) }),
+          el('td', { text: r.cacheWrite === undefined ? 'Billed as input' : fmtRate(r.cacheWrite) }),
+          el('td', { text: fmtRate(r.output) }),
+        ]));
+      }
+    }
+    root.append(el('table', {}, [el('thead', {}, [el('tr', {}, headers.map(h => el('th', { scope: 'col', text: h })))]), body]));
+  }
+
+  function renderResults() {
+    const models = selectedFamilies();
+    const tasks = includedTasks();
+    if (tasks.some(invalidCachePercentages)) {
+      for (const id of ['perTaskTable', 'monthlyTable']) {
+        document.getElementById(id).replaceChildren(emptyMessage('Correct the cache percentages to see estimates.'));
+      }
+    } else {
+      renderPerTask(models, tasks);
+      renderMonthly(models, tasks);
+    }
+    renderRates(models);
+  }
+
+  // ── Init ─────────────────────────────────────────────────────
+  const planSelect = document.getElementById('plan');
+  for (const [key, plan] of Object.entries(est.PLANS)) {
+    planSelect.append(el('option', { value: key, text: plan.label }));
+  }
+  planSelect.addEventListener('change', renderResults);
+  document.getElementById('developers').addEventListener('input', renderResults);
+
+  document.getElementById('addTask').addEventListener('click', () => {
+    state.tasks.push({ key: state.nextId++, id: 'custom', name: 'Custom task', requests: 1, promptTokens: 10000, cachedPct: 0, cacheWritePct: 0, outputTokens: 1000, perMonth: 1 });
+    renderTaskRows();
+    renderResults();
+  });
+  document.getElementById('resetTasks').addEventListener('click', () => {
+    resetTasks();
+    renderTaskRows();
+    renderResults();
+  });
+
+  resetTasks();
+  renderModelPicker();
+  renderTaskRows();
+  renderResults();
+})();
+</script>
+</body>
+</html>

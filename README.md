@@ -14,7 +14,11 @@ The calculator is meant to give teams a rough, side-by-side monthly cost estimat
 
 ## How to use it
 
-The calculator is a single `index.html` file with no dependencies. Just open it in a browser.
+The site is static HTML and JavaScript with no dependencies, so it works on GitHub Pages or opened directly in a browser:
+
+- `index.html` — monthly cost comparison between GitHub Copilot and Anthropic.
+- `tasks.html` — task cost estimator (see below).
+- `models.js` — shared GitHub Copilot per-token prices used by both pages.
 
 ### GitHub Copilot side
 
@@ -37,6 +41,19 @@ Use the **"Add a third competitor"** dropdown above the vendor cards to bring a 
 ### Results
 
 The **Monthly Cost Breakdown** section shows a full line-item breakdown for each side, a winner banner, and a side-by-side summary table with monthly and annual totals.
+
+---
+
+## Task cost estimator
+
+`tasks.html` estimates how many AI credits common developer tasks consume on different Copilot models.
+
+1. **Choose models to compare** — select any Copilot models. Long-context pricing is applied automatically when a request's prompt exceeds the model's published threshold.
+2. **Describe the tasks** — start from illustrative presets (quick Chat question, explain a file, write tests, review a PR, agent-mode change, cloud agent issue-to-PR, long-context refactor) or add your own. Each task is a number of model requests with prompt tokens, cache read/write percentages, output tokens, and runs per developer per month. Presets are starting points, not measurements.
+3. **Cost per task run** — AI credits and USD for each task on each selected model.
+4. **Monthly projection** — gross usage for a team compared with the pooled Copilot Business or Enterprise allowance, plus estimated additional spend.
+
+Run the estimator's tests with `node --test tests/`.
 
 ---
 

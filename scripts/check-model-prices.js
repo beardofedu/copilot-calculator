@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks the model prices hard-coded in index.html against the official
+ * Checks the model prices hard-coded in models.js against the official
  * GitHub Copilot "Models and pricing" documentation and updates any values
  * that have drifted out of sync.
  *
@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DOCS_URL = 'https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing.md';
-const INDEX_PATH = path.join(__dirname, '..', 'index.html');
+const INDEX_PATH = path.join(__dirname, '..', 'models.js');
 
 // Maps model ids used in COPILOT_MODELS to the model name and pricing tier
 // used in the official GitHub Copilot docs table.
