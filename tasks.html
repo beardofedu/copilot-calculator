@@ -344,13 +344,14 @@
     for (const task of state.tasks) {
       const nameInput = el('input', { type: 'text', 'aria-label': 'Task name' });
       nameInput.value = task.name;
-      nameInput.addEventListener('input', () => { task.name = nameInput.value; renderResults(); });
       const row = el('tr', {}, [el('td', {}, [nameInput])]);
+      const fieldInputs = [];
 
       for (const field of TASK_FIELDS) {
         const attrs = { type: 'number', min: String(field.min), step: String(field.step), 'aria-label': field.key + ' for ' + task.name };
         if (field.max !== undefined) attrs.max = String(field.max);
         const input = el('input', attrs);
+        fieldInputs.push(input);
         input.value = String(task[field.key]);
         input.addEventListener('input', () => {
           task[field.key] = Number(input.value) || 0;
@@ -360,6 +361,12 @@
       }
 
       const remove = el('button', { type: 'button', className: 'icon', title: 'Remove task', 'aria-label': 'Remove ' + task.name, text: '✕' });
+      nameInput.addEventListener('input', () => {
+        task.name = nameInput.value;
+        fieldInputs.forEach((input, i) => input.setAttribute('aria-label', TASK_FIELDS[i].key + ' for ' + task.name));
+        remove.setAttribute('aria-label', 'Remove ' + task.name);
+        renderResults();
+      });
       remove.addEventListener('click', () => {
         state.tasks = state.tasks.filter(t => t !== task);
         renderTaskRows();
