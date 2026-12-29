@@ -61,7 +61,7 @@ Run the estimator's tests with `node --test tests/`.
 
 - Code completions on GitHub Copilot are **unlimited** and do not consume AI credits — this calculator only covers token-based model usage and seat costs.
 - The **"Assume same usage"** mirror mode on the Anthropic side maps Copilot model tiers to roughly equivalent Anthropic models. It is an illustrative estimate only — model quality, latency, context windows, and capabilities differ meaningfully.
-- Claude.ai plans do not include a fixed API-token credit pool. Optional usage credits are purchased separately and API usage is billed at standard Anthropic rates.
+- Claude Max and Ultra include monthly Claude Platform API credits ($100 and $200 per user, respectively); Free and Pro do not include a fixed API-token pool, and Team/other API usage is billed separately. API usage is billed at standard Anthropic rates.
 - The optional third competitor (Cursor, Amazon Q Developer, Google Gemini Code Assist, or OpenAI ChatGPT) uses publicly listed seat pricing at the time it was added. Cursor model consumption is priced from Cursor's published model rates. Amazon Q Developer's published code-transformation allowance and per-line overage, Gemini Code Assist quotas, and ChatGPT workspace-credit terms are not modeled. Verify current pricing directly with each vendor before making purchasing decisions.
 
 ---
