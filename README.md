@@ -29,8 +29,8 @@ The site is static HTML and JavaScript with no dependencies, so it works on GitH
 
 ### Anthropic Claude.ai side
 
-1. **Licenses & Seats** — enter the number of users and select a plan (Free, Pro at $20/user, Max 5x at $100/user, Max 20x at $200/user, Team Standard at $25/user, or Team Premium at $125/user, all monthly prices).
-2. **Purchased API Usage Credits** — Claude.ai subscription usage is separate from Anthropic API billing. Enter any separately purchased API usage-credit budget, either per user or as a whole-account total (toggle the checkbox).
+1. **Licenses & Seats** — enter the number of users and select a plan (Free, Pro at $20/user, Max at $100/user, Ultra at $200/user, Team Standard at $25/user, or Team Premium at $125/user, all monthly prices).
+2. **Purchased API Usage Credits** — Max and Ultra include per-user monthly API credits. Enter any separately purchased API usage-credit budget, either per user or as a whole-account total (toggle the checkbox). Included credits are applied first.
 3. **Additional API Token Usage** — optionally add API token rows if your team also calls the Anthropic API directly. You can enter usage manually or enable **"Assume same usage as GitHub Copilot side"** to mirror the token volumes you entered on the Copilot side (mapped to equivalent Anthropic models by capability tier).
 4. **Vendor Discount** — optionally apply a percentage discount to seat costs and token rates.
 
@@ -61,7 +61,7 @@ Run the estimator's tests with `node --test tests/`.
 
 - Code completions on GitHub Copilot are **unlimited** and do not consume AI credits — this calculator only covers token-based model usage and seat costs.
 - The **"Assume same usage"** mirror mode on the Anthropic side maps Copilot model tiers to roughly equivalent Anthropic models. It is an illustrative estimate only — model quality, latency, context windows, and capabilities differ meaningfully.
-- Claude.ai plans do not include a fixed API-token credit pool. Optional usage credits are purchased separately and API usage is billed at standard Anthropic rates.
+- Claude Max and Ultra include monthly Claude Platform API credits ($100 and $200 per user, respectively); Free and Pro do not include a fixed API-token pool, and Team/other API usage is billed separately. API usage is billed at standard Anthropic rates.
 - The optional third competitor (Cursor, Amazon Q Developer, Google Gemini Code Assist, or OpenAI ChatGPT) uses publicly listed seat pricing at the time it was added. Cursor model consumption is priced from Cursor's published model rates. Amazon Q Developer's published code-transformation allowance and per-line overage, Gemini Code Assist quotas, and ChatGPT workspace-credit terms are not modeled. Verify current pricing directly with each vendor before making purchasing decisions.
 
 ---

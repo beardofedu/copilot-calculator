@@ -43,7 +43,7 @@
     { id: 'large-refactor', name: 'Large-codebase refactor (long context)',   requests: 25, promptTokens: 300000, cachedPct: 85, cacheWritePct: 8,  outputTokens: 2000, perMonth: 1 },
   ];
 
-  const DEFAULT_MODEL_IDS = ['gpt6luna', 'gpt61sol', 'sonnet55', 'opus55', 'gemini4argon'];
+  const DEFAULT_MODEL_IDS = ['gpt6luna', 'gpt61sol', 'sonnet55', 'opus55', 'gemini4carbon'];
 
   function rates(model) {
     return {
