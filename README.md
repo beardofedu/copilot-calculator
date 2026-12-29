@@ -29,8 +29,8 @@ The site is static HTML and JavaScript with no dependencies, so it works on GitH
 
 ### Anthropic Claude.ai side
 
-1. **Licenses & Seats** — enter the number of users and select a plan (Free, Pro at $20/user, Max 5x at $100/user, Max 20x at $200/user, Team Standard at $25/user, or Team Premium at $125/user, all monthly prices).
-2. **Purchased API Usage Credits** — Claude.ai subscription usage is separate from Anthropic API billing. Enter any separately purchased API usage-credit budget, either per user or as a whole-account total (toggle the checkbox).
+1. **Licenses & Seats** — enter the number of users and select a plan (Free, Pro at $20/user, Max at $100/user, Ultra at $200/user, Team Standard at $25/user, or Team Premium at $125/user, all monthly prices).
+2. **Purchased API Usage Credits** — Max and Ultra include per-user monthly API credits. Enter any separately purchased API usage-credit budget, either per user or as a whole-account total (toggle the checkbox). Included credits are applied first.
 3. **Additional API Token Usage** — optionally add API token rows if your team also calls the Anthropic API directly. You can enter usage manually or enable **"Assume same usage as GitHub Copilot side"** to mirror the token volumes you entered on the Copilot side (mapped to equivalent Anthropic models by capability tier).
 4. **Vendor Discount** — optionally apply a percentage discount to seat costs and token rates.
 

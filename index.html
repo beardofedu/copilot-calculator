@@ -941,7 +941,7 @@
         <!-- ── Purchased API Credits ── -->
         <div class="section-title" style="margin-top:4px">Purchased API Credits <i class="tt-icon" onmouseenter="showAntCreditsTT(this)" onmouseleave="scheduleTTHide()">ⓘ</i></div>
         <div class="info-banner" style="margin-bottom:10px">
-          Claude.ai subscription usage is separate from Anthropic API billing. If you have purchased Anthropic usage credits for API overage, enter their dollar value below; otherwise leave it at <strong>$0</strong>.
+          Max and Ultra include monthly API credits. Enter any separately purchased API credits below; otherwise leave it at <strong>$0</strong>.
         </div>
         <div class="inline-2" style="align-items:flex-end">
           <div class="field">
@@ -1711,7 +1711,7 @@ function showAntCreditsTT(triggerEl) {
   clearTimeout(ttHideTimer);
   TT.innerHTML = `
     <div class="tt-title">Anthropic API usage credits</div>
-    <div class="tt-note">Claude.ai plans do not include a fixed API-token credit pool. Optional usage credits are purchased separately and are billed at standard API rates.</div>
+    <div class="tt-note">Max and Ultra include monthly API credits. Enter any separately purchased API credits here; API usage is billed at standard rates.</div>
     <div class="tt-source">📖 <a href="https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans" target="_blank" rel="noopener">Claude Help Center — Manage usage credits</a></div>`;
   TT.classList.add('tt-visible');
   positionTT(triggerEl);
@@ -2005,6 +2005,7 @@ function calculate() {
   const antPlanPrice   = parseFloat($('antSeatPlan').value) || 0;
   const antSeatCostRaw = antPlanPrice * antSeatUsers;
   const antSeatCost    = applyDiscount(antSeatCostRaw, antSeatDiscPct);
+  const antIncludedCreditValue = ({ 100: 100, 200: 200 }[antPlanPrice] || 0) * antSeatUsers;
 
   // ── Purchased API usage credits ────────────────────────────
   const antRawCredits        = Math.max(0, parseFloat($('antIncludedCredits').value) || 0);
@@ -2132,8 +2133,9 @@ function calculate() {
     });
   }
 
-  const antApiOverage     = Math.max(0, antTokenTotal - antPurchasedCreditValue);
-  const antCreditOffset   = Math.min(antTokenTotal, antPurchasedCreditValue);
+  const antIncludedOffset = Math.min(antTokenTotal, antIncludedCreditValue);
+  const antPurchasedOffset = Math.min(antTokenTotal - antIncludedOffset, antPurchasedCreditValue);
+  const antApiOverage     = Math.max(0, antTokenTotal - antIncludedOffset - antPurchasedOffset);
   const antTotal          = antSeatCost + antApiOverage;
 
   $('antModelTag').textContent = antMirrorOn
@@ -2146,6 +2148,8 @@ function calculate() {
   if (antSeatDiscPct > 0)
     antHTML += brow(`Seat discount (${antSeatDiscPct}%)`, '−' + fmt(antSeatCostRaw - antSeatCost), 'discount-row');
   antHTML += brow('Net seat cost', fmt(antSeatCost));
+  if (antIncludedCreditValue > 0)
+    antHTML += brow(`Included API credits (${antSeatUsers} users)`, fmt(antIncludedCreditValue));
   if (antPurchasedCreditValue > 0)
     antHTML += brow(
       `Purchased API credits (${fmt(antPurchasedCreditValue)} · ${antCreditsWholeAcct ? 'whole account' : antSeatUsers + ' users'})`,
@@ -2175,11 +2179,13 @@ function calculate() {
   if (antTokenDiscPct > 0)
     antHTML += brow(`Token rate discount (${antTokenDiscPct}%)`, '✓', 'discount-row');
   antHTML += brow('Token subtotal', fmt(antTokenTotal));
-  if (antPurchasedCreditValue > 0) {
-    if (antCreditOffset > 0)
-      antHTML += brow(`Credit offset (${fmt(antPurchasedCreditValue)} purchased)`, '−' + fmt(antCreditOffset), 'discount-row');
+  if (antIncludedCreditValue > 0 || antPurchasedCreditValue > 0) {
+    if (antIncludedOffset > 0)
+      antHTML += brow('Included credit offset', '−' + fmt(antIncludedOffset), 'discount-row');
+    if (antPurchasedOffset > 0)
+      antHTML += brow('Purchased credit offset', '−' + fmt(antPurchasedOffset), 'discount-row');
     if (antApiOverage === 0 && antTokenTotal > 0)
-      antHTML += brow('API usage within purchased credits', `✓ ${fmt(antPurchasedCreditValue - antTokenTotal)} remaining`);
+      antHTML += brow('API usage within credits', `✓ ${fmt(antIncludedCreditValue + antPurchasedCreditValue - antTokenTotal)} remaining`);
     else if (antApiOverage > 0)
       antHTML += brow(`API overage`, fmt(antApiOverage), 'overage-row');
   }
@@ -2373,13 +2379,16 @@ function calculate() {
     [
       { text: 'AI credits / API usage' },
       { text: `${fmt(includedCredits * 0.01)} (${fmtCred(includedCredits)} credits)` },
-      { text: antPurchasedCreditValue > 0 ? `${fmt(antPurchasedCreditValue)} purchased` : 'No credits purchased' },
+      { text: [
+        antIncludedCreditValue > 0 ? `${fmt(antIncludedCreditValue)} included` : '',
+        antPurchasedCreditValue > 0 ? `${fmt(antPurchasedCreditValue)} purchased` : '',
+      ].filter(Boolean).join(' + ') || 'No API credits' },
       { text: thirdCompetitor ? (thirdCompetitor.modelsProvider ? 'n/a — optional API usage below' : 'n/a — seat-based only') : '', className: thirdCompetitor ? '' : 'hidden' },
     ],
     [
       { text: 'Token / API costs' },
       { text: `${fmt(overageCost)} overage` },
-      { text: antPurchasedCreditValue > 0 ? `${fmt(antApiOverage)} overage` : fmt(antTokenTotal) },
+      { text: antIncludedCreditValue > 0 || antPurchasedCreditValue > 0 ? `${fmt(antApiOverage)} overage` : fmt(antTokenTotal) },
       { text: thirdCompetitor ? (thirdCompetitor.modelsProvider ? fmt(thirdTokenTotal) : 'n/a') : '', className: thirdCompetitor ? '' : 'hidden' },
     ],
     [
